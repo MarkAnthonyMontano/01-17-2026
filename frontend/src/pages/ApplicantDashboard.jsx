@@ -1387,15 +1387,14 @@ const ApplicantDashboard = (props) => {
               activeStep={activeStep}
               sx={{
                 "& .MuiStepConnector-root": {
-                  top: "30px", // 👈 moves line down, middle of circles
+                  top: "30px",
                   left: "calc(-50% + 30px)",
                   right: "calc(50% + 30px)",
                 },
                 "& .MuiStepConnector-line": {
-                  backgroundColor: mainButtonColor,
+                  borderColor: "#000", // ✅ visible now
                   borderTopWidth: 3,
                   borderRadius: 8,
-
                 },
               }}
             >

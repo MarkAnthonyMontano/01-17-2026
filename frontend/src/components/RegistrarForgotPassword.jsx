@@ -13,7 +13,7 @@ import { Link } from "react-router-dom";
 import "../styles/Container.css";
 import Logo from "../assets/Logo.png";
 import { Email } from "@mui/icons-material";
-import ReCAPTCHA from "react-google-recaptcha";
+// import ReCAPTCHA from "react-google-recaptcha";
 import { SettingsContext } from "../App"; // ✅ import context for bg_image and logo
 import API_BASE_URL from "../apiConfig";
 const RegistrarForgotPassword = () => {
@@ -35,7 +35,7 @@ const RegistrarForgotPassword = () => {
     }
   }, [settings]);
 
-  const [capVal, setCapVal] = useState(null);
+  // const [capVal, setCapVal] = useState(null);
   const [email, setEmail] = useState("");
   const [snack, setSnack] = useState({
     open: false,
@@ -44,6 +44,17 @@ const RegistrarForgotPassword = () => {
   });
   const [loading, setLoading] = useState(false);
   const [currentYear, setCurrentYear] = useState(""); // ✅ year based on Manila time
+  const [cooldown, setCooldown] = useState(0); // ⏱ 60s cooldown
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+
+    const timer = setInterval(() => {
+      setCooldown((prev) => prev - 1);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [cooldown]);
 
   useEffect(() => {
     // ✅ Get year based on Manila (GMT+8)
@@ -53,6 +64,8 @@ const RegistrarForgotPassword = () => {
   }, []);
 
   const handleReset = async () => {
+    if (loading || cooldown > 0) return;
+
     if (!email) {
       setSnack({
         open: true,
@@ -62,27 +75,20 @@ const RegistrarForgotPassword = () => {
       return;
     }
 
-    if (!capVal) {
-      setSnack({
-        open: true,
-        message: "Please verify you're not a robot.",
-        severity: "warning",
-      });
-      return;
-    }
-
-    if (loading) return;
     setLoading(true);
 
     try {
       const res = await axios.post(`${API_BASE_URL}/forgot-password`, {
         email,
       });
+
       setSnack({
         open: true,
         message: res.data.message,
         severity: "success",
       });
+
+      setCooldown(60); // ✅ start cooldown ONLY after success
     } catch (err) {
       setSnack({
         open: true,
@@ -97,12 +103,15 @@ const RegistrarForgotPassword = () => {
 
 
 
+
   const handleClose = (_, reason) => {
     if (reason === "clickaway") return;
     setSnack((prev) => ({ ...prev, open: false }));
   };
 
-  const isButtonDisabled = !email || !capVal || loading;
+  const isButtonDisabled = !email || loading || cooldown > 0;
+
+
 
   // ✅ use dynamic background and logo from settings
   const backgroundImage = settings?.bg_image
@@ -186,10 +195,10 @@ const RegistrarForgotPassword = () => {
 
             {/* CAPTCHA */}
             <Box sx={{ display: "flex", justifyContent: "center", marginTop: "20px" }}>
-              <ReCAPTCHA
+              {/* <ReCAPTCHA
                 sitekey="6Lfem44rAAAAAEeAexdQxvN0Lpm1V4KPu1bBxaGy"
                 onChange={(val) => setCapVal(val)}
-              />
+              /> */}
             </Box>
 
             {/* Submit Button */}
@@ -202,14 +211,18 @@ const RegistrarForgotPassword = () => {
                   width: "100%",
                   py: 1.5,
                   backgroundColor: mainButtonColor,
-                  border: `2px solid ${borderColor}`, 
+                  border: `2px solid ${borderColor}`,
                   color: "white",
                   height: "50px",
                   borderRadius: "10px"
 
                 }}
               >
-                {loading ? "Sending..." : "Reset Password"}
+                {cooldown > 0
+                  ? `Retry in ${cooldown}s`
+                  : loading
+                    ? "Sending..."
+                    : "Reset Password"}
               </Button>
             </Box>
 

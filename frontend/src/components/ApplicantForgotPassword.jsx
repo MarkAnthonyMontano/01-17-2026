@@ -11,7 +11,7 @@ import {
 } from "@mui/material";
 import { Link } from "react-router-dom";
 import { Email } from "@mui/icons-material";
-import ReCAPTCHA from "react-google-recaptcha";
+// import ReCAPTCHA from "react-google-recaptcha";
 import { SettingsContext } from "../App";
 import Logo from "../assets/Logo.png";
 import "../styles/Container.css"; // ✅ same styling as registrar
@@ -42,6 +42,18 @@ const ApplicantForgotPassword = () => {
   const [email, setEmail] = useState("");
   const [snack, setSnack] = useState({ open: false, message: "", severity: "info" });
   const [currentYear, setCurrentYear] = useState("");
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+
+    const timer = setInterval(() => {
+      setCooldown((prev) => prev - 1);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [cooldown]);
+
 
   useEffect(() => {
     // ✅ Manila time year
@@ -72,7 +84,9 @@ const ApplicantForgotPassword = () => {
       // ✅ lock button if successful
       if (data.success) {
         setResetSent(true);
+        setCooldown(60); // ⏱ start 60s cooldown
       }
+
     };
 
     socket.current.on("password-reset-result-applicant", handler);
@@ -84,21 +98,22 @@ const ApplicantForgotPassword = () => {
 
 
   const handleReset = () => {
-    if (resetSent) return;
+    if (resetSent || cooldown > 0) return;
+
 
     if (!email) {
       setSnack({ open: true, message: "Please enter your email.", severity: "warning" });
       return;
     }
 
-    if (!capVal) {
-      setSnack({
-        open: true,
-        message: "Please verify you're not a robot.",
-        severity: "warning",
-      });
-      return;
-    }
+    // if (!capVal) {
+    //   setSnack({
+    //     open: true,
+    //     message: "Please verify you're not a robot.",
+    //     severity: "warning",
+    //   });
+    //   return;
+    // }
 
     socket.current.emit("forgot-password-applicant", email);
   };
@@ -118,7 +133,9 @@ const ApplicantForgotPassword = () => {
     : Logo;
 
 
-  const isButtonDisabled = !email || !capVal || resetSent;
+  const isButtonDisabled = !email || resetSent || cooldown > 0;
+
+
 
   return (
     <Box
@@ -192,10 +209,10 @@ const ApplicantForgotPassword = () => {
 
             {/* CAPTCHA */}
             <Box sx={{ display: "flex", justifyContent: "center", marginTop: "20px" }}>
-              <ReCAPTCHA
+              {/* <ReCAPTCHA
                 sitekey="6Lfem44rAAAAAEeAexdQxvN0Lpm1V4KPu1bBxaGy"
                 onChange={(val) => setCapVal(val)}
-              />
+              /> */}
             </Box>
 
             {/* Submit Button */}
@@ -214,7 +231,12 @@ const ApplicantForgotPassword = () => {
                   borderRadius: "10px",
                 }}
               >
-                {resetSent ? "Email Sent" : "Reset Password"}
+                {cooldown > 0
+                  ? `Retry in ${cooldown}s`
+                  : resetSent
+                    ? "Email Sent"
+                    : "Reset Password"}
+
               </Button>
 
             </Box>

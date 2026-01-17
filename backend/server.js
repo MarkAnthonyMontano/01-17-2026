@@ -17,14 +17,14 @@ const http = require("http").createServer(app);
 const { Server } = require("socket.io");
 const io = new Server(http, {
   cors: {
-    origin: ["http://localhost:5173", "http://192.168.86.249:5173"],
+    origin: ["http://localhost:5173", "http://192.168.50.56:5173"],
     methods: ["GET", "POST"]
   }
 });
 
 app.use(express.json());
 app.use(cors({
-  origin: ["http://localhost:5173", "http://192.168.86.249:5173"],  // ✅ Explicitly allow Vite dev server
+  origin: ["http://localhost:5173", "http://192.168.50.56:5173"],  // ✅ Explicitly allow Vite dev server
   credentials: true                  // ✅ Allow credentials (cookies, auth)
 }));
 
@@ -596,14 +596,14 @@ app.post("/register", async (req, res) => {
     );
 
     // Ensure QrCodeGenerated folder exists
-    const qrFolder = path.join(__dirname, "QrCodeGenerated");
+    const qrFolder = path.join(__dirname, "./uploads/QrCodeGenerated");
     if (!fs.existsSync(qrFolder)) {
       fs.mkdirSync(qrFolder, { recursive: true });
     }
 
     // QR Codes
-    const qrData = `192.168.86.249:5173/examination_profile/${applicant_number}`;
-    const qrData2 = `192.168.86.249:5173/applicant_profile/${applicant_number}`;
+    const qrData = `192.168.50.56:5173/examination_profile/${applicant_number}`;
+    const qrData2 = `192.168.50.56:5173/applicant_profile/${applicant_number}`;
     const qrFilename = `${applicant_number}_qrcode.png`;
     const qrFilename2 = `${applicant_number}_qrcode2.png`;
 
@@ -4999,7 +4999,7 @@ app.post("/login_applicant", async (req, res) => {
       );
 
       // Generate QR code
-      const qrData = `192.168.86.249:5173/examination_profile/${applicantNumber}`;
+      const qrData = `192.168.50.56:5173/examination_profile/${applicantNumber}`;
       qrFilename = `${applicantNumber}_qrcode.png`;
       const qrPath = path.join(__dirname, "uploads", qrFilename);
 
@@ -6399,7 +6399,7 @@ Your temporary password is: ${tempPassword}
 You may change your password and keep it secure.
 
 👉 Click the link below to log in:
-192.168.86.249:5173/login
+192.168.50.56:5173/login
 `.trim(),
       };
 
@@ -10742,6 +10742,7 @@ app.get('/active_school_year', async (req, res) => {
     `;
     const [result] = await db3.query(query);
     res.json(result);
+    console.log(result);
   } catch (err) {
     console.error("Server Error: ", err);
     res.status(500).send({ message: "Internal Error", err });
@@ -17261,7 +17262,7 @@ app.post("/api/program-slots", async (req, res) => {
 });
 
 app.post("/api/apply-program", async (req, res) => {
-  const { person_id, program_id, year_id } = req.body;
+  const { person_id, program_id, year_id, semester_id } = req.body;
 
   const conn = await db.getConnection();
   try {
@@ -17271,9 +17272,9 @@ app.post("/api/apply-program", async (req, res) => {
     const [[slot]] = await conn.query(
       `SELECT max_slots
        FROM program_slots
-       WHERE program_id = ? AND year_id = ?
+       WHERE program_id = ? AND year_id = ? AND semester_id = ? 
        FOR UPDATE`,
-      [program_id, year_id]
+      [program_id, year_id, semester_id]
     );
 
     if (!slot) {
@@ -17284,8 +17285,8 @@ app.post("/api/apply-program", async (req, res) => {
     const [[count]] = await conn.query(
       `SELECT COUNT(*) AS total
        FROM applied_programs
-       WHERE program_id = ? AND year_id = ?`,
-      [program_id, year_id]
+       WHERE program_id = ? AND year_id = ? AND semester_id = ?` ,
+      [program_id, year_id, semester_id]
     );
 
     if (count.total >= slot.max_slots) {
@@ -17297,8 +17298,8 @@ app.post("/api/apply-program", async (req, res) => {
     const [existing] = await conn.query(
       `SELECT applied_id
        FROM applied_programs
-       WHERE person_id = ? AND year_id = ?`,
-      [person_id, year_id]
+       WHERE person_id = ? AND year_id = ? AND semester_id = ?`,
+      [person_id, year_id, semester_id]
     );
 
     if (existing.length) {
@@ -17308,9 +17309,9 @@ app.post("/api/apply-program", async (req, res) => {
 
     // ✅ Consume slot
     await conn.query(
-      `INSERT INTO applied_programs (person_id, program_id, year_id)
-       VALUES (?, ?, ?)`,
-      [person_id, program_id, year_id]
+      `INSERT INTO applied_programs (person_id, program_id, year_id, semester_id)
+       VALUES (?, ?, ?, ?)`,
+      [person_id, program_id, year_id, semester_id]
     );
 
     await conn.commit();

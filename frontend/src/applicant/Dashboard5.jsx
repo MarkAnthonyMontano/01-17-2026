@@ -68,13 +68,15 @@ const Dashboard5 = (props) => {
   });
 
   const [activeYearId, setActiveYearId] = useState(null);
+  const [activeSemesterId, setActiveSemesterId] = useState(null);
 
   useEffect(() => {
-    axios.get(`${API_BASE_URL}/api/school-years`)
+    axios.get(`${API_BASE_URL}/active_school_year`)
       .then(res => {
-        const active = res.data.find(y => y.status === 1);
+        const active = res.data?.[0];
         if (active) {
           setActiveYearId(active.year_id);
+          setActiveSemesterId(active.semester_id);
         }
       })
       .catch(err => {
@@ -236,8 +238,9 @@ const Dashboard5 = (props) => {
       return;
     }
 
-    if (!activeYearId) {
+    if (!activeYearId || !activeSemesterId) {
       showSnackbar("Active school year not found.", "error");
+      console.log(activeSemesterId)
       return;
     }
 
@@ -247,7 +250,10 @@ const Dashboard5 = (props) => {
         person_id: userID,
         program_id: person.program,
         year_id: activeYearId,
+        semester_id: activeSemesterId,
       });
+
+      console.log(activeSemesterId)
 
       // optional notification
       await axios.post(`${API_BASE_URL}/api/notify-submission`, {

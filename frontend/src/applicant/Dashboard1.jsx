@@ -136,17 +136,19 @@ const Dashboard1 = (props) => {
 
   const [programAvailability, setProgramAvailability] = useState([]);
   const [activeYearId, setActiveYearId] = useState(null);
+  const [activeSemesterId, setActiveSemesterId] = useState(null);
 
   useEffect(() => {
     const fetchActiveYearAndAvailability = async () => {
-      const yearRes = await axios.get(`${API_BASE_URL}/api/school-years`);
-      const activeYear = yearRes.data.find(y => y.status === 1);
+      const yearRes = await axios.get(`${API_BASE_URL}/active_school_year`);
+      const activeYear = yearRes.data
 
       if (activeYear) {
         setActiveYearId(activeYear.year_id);
+        setActiveSemesterId(activeYear.semester_id);
 
         const availRes = await axios.get(
-          `${API_BASE_URL}/api/programs/availability/${activeYear.year_id}`
+          `${API_BASE_URL}/api/programs/availability/${activeYear.year_id}/${activeYear.semester_id}`
         );
 
         setProgramAvailability(availRes.data);

@@ -111,8 +111,8 @@ router.post("/register", async (req, res) => {
     const qrData2 = `192.168.0.180:5173/applicant_profile/${applicant_number}`;
     const qrFilename = `${applicant_number}_qrcode.png`;
     const qrFilename2 = `${applicant_number}_qrcode2.png`;
-    const qrPath = path.join(__dirname, "../../uploads", qrFilename);
-    const qrPath2 = path.join(__dirname, "../../uploads", qrFilename2);
+    const qrPath = path.join(__dirname, "../../uploads/QrCodeGenerated", qrFilename);
+    const qrPath2 = path.join(__dirname, "../../uploads/QrCodeGenerated", qrFilename2);
 
     await QRCode.toFile(qrPath, qrData, {
       color: { dark: "#000", light: "#FFF" },
